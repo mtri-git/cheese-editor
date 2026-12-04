@@ -19,6 +19,15 @@ export interface ResolvedFeatures {
   bubble: BubbleItem[];
 }
 
+function uniqueByName(extensions: AnyExtension[]): AnyExtension[] {
+  const seen = new Set<string>();
+  return extensions.filter((extension) => {
+    if (seen.has(extension.name)) return false;
+    seen.add(extension.name);
+    return true;
+  });
+}
+
 /** Flatten a feature list. Later features with the same name replace earlier ones. */
 export function resolveFeatures(features: EditorFeature[]): ResolvedFeatures {
   const byName = new Map<string, EditorFeature>();
@@ -31,7 +40,8 @@ export function resolveFeatures(features: EditorFeature[]): ResolvedFeatures {
   };
 
   return {
-    extensions: list.flatMap((f) => f.extensions ?? []),
+    // Features may share an extension (TextStyle for color, font size and font family): keep the first.
+    extensions: uniqueByName(list.flatMap((f) => f.extensions ?? [])),
     toolbar: list
       .flatMap((f) => f.toolbar ?? [])
       .map((item, index) => ({ item: { ...item, group: item.group ?? "insert" }, index }))

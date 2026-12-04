@@ -4,10 +4,11 @@
   --ce-bg: #ffffff;
   --ce-fg: #1f2328;
   --ce-muted: #6b7280;
-  --ce-icon: #4b5563;
+  --ce-icon: #374151;
   --ce-border: #e5e7eb;
-  --ce-toolbar-bg: #fafafa;
+  --ce-toolbar-bg: #ffffff;
   --ce-hover: #f3f4f6;
+  --ce-pressed: #e5e7eb;
   --ce-active: #e0e7ff;
   --ce-active-fg: #3730a3;
   --ce-accent: #4f46e5;
@@ -29,10 +30,11 @@
   --ce-bg: #0d1117;
   --ce-fg: #e6edf3;
   --ce-muted: #8b949e;
-  --ce-icon: #adbac7;
+  --ce-icon: #c9d1d9;
   --ce-border: #30363d;
   --ce-toolbar-bg: #11161d;
   --ce-hover: #21262d;
+  --ce-pressed: #30363d;
   --ce-active: #312e81;
   --ce-active-fg: #c7d2fe;
   --ce-accent: #818cf8;
@@ -52,9 +54,9 @@
 
 .ce-toolbar {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  row-gap: 4px;
+  min-height: 46px;
   padding: 6px 8px;
   border-bottom: 1px solid var(--ce-border);
   position: sticky;
@@ -65,28 +67,66 @@
 }
 .ce-toolbar-group {
   display: flex;
+  flex: none;
   align-items: center;
-  gap: 1px;
-  padding: 0 6px;
+  gap: 2px;
 }
-.ce-toolbar-group:first-child {
-  padding-left: 0;
+/* Divider before every group but the first. */
+.ce-toolbar-group:not(:first-child)::before {
+  content: "";
+  width: 1px;
+  height: 20px;
+  margin: 0 5px;
+  background: var(--ce-border);
+  flex: none;
 }
-.ce-toolbar-group + .ce-toolbar-group {
-  border-left: 1px solid var(--ce-border);
-}
-.ce-toolbar-group[data-group="io"] {
+.ce-toolbar > .ce-toolbar-group[data-group="io"] {
   margin-left: auto;
-  padding-right: 0;
-  border-left: 0;
+}
+.ce-toolbar > .ce-toolbar-group[data-group="io"]::before,
+.ce-toolbar-measure > .ce-toolbar-group[data-group="io"]::before,
+.ce-toolbar-more + .ce-toolbar-group::before {
+  display: none;
 }
 .ce-toolbar-item {
   display: contents;
 }
+.ce-toolbar-more {
+  display: flex;
+  flex: none;
+  margin-left: 4px;
+}
+/* The groups that do not fit, inside the "More" menu. */
+.ce-toolbar-overflow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 0;
+  max-width: min(360px, 80vw);
+}
+.ce-toolbar-overflow .ce-toolbar-group::before {
+  display: none;
+}
+.ce-toolbar-overflow .ce-toolbar-group + .ce-toolbar-group {
+  margin-left: 4px;
+  padding-left: 4px;
+  border-left: 1px solid var(--ce-border);
+}
+.ce-toolbar [data-group="io"] .ce-popover-panel {
+  min-width: 230px;
+}
+.ce-toolbar-measure {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  width: max-content;
+  visibility: hidden;
+  pointer-events: none;
+}
 
 .ce-separator {
   width: 1px;
-  height: 18px;
+  height: 20px;
   margin: 0 4px;
   background: var(--ce-border);
   flex: none;
@@ -98,24 +138,28 @@
   align-items: center;
   justify-content: center;
   gap: 4px;
-  min-width: 30px;
-  height: 30px;
+  min-width: 32px;
+  height: 32px;
   padding: 0 6px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 7px;
   background: transparent;
   color: var(--ce-icon);
   font: inherit;
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 1;
   cursor: pointer;
   transition:
     background-color 0.12s,
-    color 0.12s;
+    color 0.12s,
+    box-shadow 0.12s;
 }
 .ce-btn:hover:not(:disabled) {
   background: var(--ce-hover);
   color: var(--ce-fg);
+}
+.ce-btn:active:not(:disabled) {
+  background: var(--ce-pressed);
 }
 .ce-btn.is-active {
   background: var(--ce-active);
@@ -131,6 +175,7 @@
 }
 .ce-btn svg {
   flex: none;
+  stroke-width: 1.9;
 }
 .ce-btn-text {
   padding: 0 10px;
@@ -138,7 +183,7 @@
   color: var(--ce-fg);
 }
 .ce-btn-labeled {
-  padding: 0 6px 0 8px;
+  padding: 0 6px 0 9px;
   color: var(--ce-fg);
   font-weight: 500;
 }
@@ -149,9 +194,17 @@
   color: var(--ce-muted);
   margin-left: -1px;
 }
+.ce-toolbar .ce-style-menu .ce-btn-label {
+  max-width: 88px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .ce-toolbar [data-group="block"] .ce-btn-labeled {
-  min-width: 112px;
+  min-width: 108px;
   justify-content: space-between;
+}
+.ce-toolbar [data-group="insertMenu"] .ce-btn-labeled {
+  color: var(--ce-accent);
 }
 .ce-btn-indicator::after {
   content: "";
@@ -165,6 +218,68 @@
 }
 .ce-btn-indicator svg {
   margin-top: -3px;
+}
+
+/* Split button: apply the last color / open the palette. */
+.ce-split {
+  display: inline-flex;
+  border-radius: 7px;
+}
+.ce-split:hover {
+  box-shadow: inset 0 0 0 1px var(--ce-border);
+}
+.ce-split .ce-split-main {
+  border-radius: 7px 0 0 7px;
+  padding-right: 4px;
+}
+.ce-split .ce-split-caret {
+  min-width: 14px;
+  padding: 0 1px;
+  border-radius: 0 7px 7px 0;
+}
+.ce-split .ce-split-caret .ce-caret {
+  margin: 0;
+}
+
+/* ---------- Tooltip ---------- */
+.ce-tooltip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: #111827;
+  color: #f9fafb;
+  font:
+    500 12px/1.2 system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.18);
+  animation: ce-fade 0.1s ease-out;
+}
+.ce-tooltip[hidden] {
+  display: none;
+}
+.ce-tooltip kbd {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.14);
+  color: #d1d5db;
+  font: inherit;
+  font-size: 11px;
+}
+@keyframes ce-fade {
+  from {
+    opacity: 0;
+  }
 }
 
 /* ---------- Popover / menus ---------- */
@@ -826,8 +941,54 @@
   border-radius: var(--ce-radius);
   color: var(--ce-muted);
 }
+.ce-embed-empty {
+  flex-wrap: wrap;
+}
 .ce-embed-empty .ce-url-form {
   flex: 1;
+}
+.ce-embed-error {
+  flex-basis: 100%;
+  color: #dc2626;
+  font-size: 13px;
+}
+.ce-embed {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--ce-border);
+  border-radius: var(--ce-radius);
+  overflow: hidden;
+  background: var(--ce-code-bg);
+}
+.ce-embed.is-selected {
+  outline: 2px solid var(--ce-accent);
+  outline-offset: 2px;
+}
+.ce-embed iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+/* Until selected, a click selects the block instead of going into the page it shows. */
+.ce-content .ProseMirror[contenteditable="true"] .ce-embed:not(.is-selected) iframe {
+  pointer-events: none;
+}
+
+/* ---------- Status line (character count) ---------- */
+.ce-status {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 6px 12px;
+  border-top: 1px solid var(--ce-border);
+  color: var(--ce-muted);
+  font-size: 12px;
+}
+.ce-status.is-full {
+  color: #dc2626;
 }
 
 /* ---------- Emoji ---------- */

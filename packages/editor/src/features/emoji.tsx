@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 
 import { Popover } from "../components/Popover";
 import { createSuggestionRenderer } from "../components/SuggestionList";
+import { getTranslator } from "../core/i18n";
 import { defineFeature } from "../core/registry";
 
 export interface EmojiFeatureOptions {
@@ -43,7 +44,7 @@ function EmojiPicker({
       <input
         autoFocus
         className="ce-input"
-        placeholder="Search emoji"
+        placeholder={getTranslator(editor)("emojiSearch")}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
@@ -96,7 +97,11 @@ export function emoji(options: EmojiFeatureOptions = {}) {
         id: "emoji",
         group: "insert",
         render: ({ editor }) => (
-          <Popover icon={FaceSlightlySmiling} title="Emoji" disabled={!editor.isEditable}>
+          <Popover
+            icon={FaceSlightlySmiling}
+            title={getTranslator(editor)("emoji")}
+            disabled={!editor.isEditable}
+          >
             {(close) => <EmojiPicker editor={editor} emojis={emojis} onPick={close} />}
           </Popover>
         ),

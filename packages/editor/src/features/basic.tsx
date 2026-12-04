@@ -30,10 +30,11 @@ import {
   Underline,
   Undo2,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 
 import { MenuItem, Popover, UrlForm } from "../components/Popover";
 import { ToolbarButton } from "../components/ToolbarButton";
+import { getTranslator, type MessageKey } from "../core/i18n";
 import { defineFeature } from "../core/registry";
 import type { EditorFeature, IconComponent, SlashItem, ToolbarItem } from "../core/types";
 import { markdown, type MarkdownFeatureOptions } from "./markdown";
@@ -86,7 +87,7 @@ function toggleButton(
   id: string,
   group: string,
   icon: IconComponent,
-  title: string,
+  title: MessageKey,
   run: (editor: Editor) => void,
   isActive: (editor: Editor) => boolean,
   shortcut?: string,
@@ -97,7 +98,7 @@ function toggleButton(
     render: ({ editor }) => (
       <ToolbarButton
         icon={icon}
-        title={title}
+        title={getTranslator(editor)(title)}
         shortcut={shortcut}
         active={isActive(editor)}
         disabled={!editor.isEditable}
@@ -112,13 +113,14 @@ function toggleButton(
  * opens a new tab: no `nofollow`, which would tell search engines to ignore a site's own links.
  */
 function LinkForm({ editor, close }: { editor: Editor; close: () => void }) {
+  const t = getTranslator(editor);
   const current = editor.getAttributes("link");
   const [newTab, setNewTab] = useState(current.target === "_blank");
   return (
     <div className="ce-link-form">
       <UrlForm
         initial={current.href ?? ""}
-        submitLabel="Apply"
+        submitLabel={t("apply")}
         onSubmit={(href) => {
           const chain = editor.chain().focus().extendMarkRange("link");
           if (href) {
@@ -139,7 +141,7 @@ function LinkForm({ editor, close }: { editor: Editor; close: () => void }) {
           checked={newTab}
           onChange={(event) => setNewTab(event.target.checked)}
         />
-        Open in new tab
+        {t("linkNewTab")}
       </label>
     </div>
   );
@@ -147,66 +149,96 @@ function LinkForm({ editor, close }: { editor: Editor; close: () => void }) {
 
 function LinkPopover({ editor }: { editor: Editor }) {
   return (
-    <Popover icon={Link} title="Link" active={editor.isActive("link")}>
+    <Popover icon={Link} title={getTranslator(editor)("link")} active={editor.isActive("link")}>
       {(close) => <LinkForm editor={editor} close={close} />}
     </Popover>
   );
 }
 
-function ColorPopover({
+/** The color each color button applies when clicked, per editor: the last one picked. */
+const lastColors = new WeakMap<Editor, Record<string, string>>();
+
+/**
+ * A split button: the left half applies the last color picked (shown under the icon), the caret
+ * opens the palette.
+ */
+function ColorButton({
   editor,
+  id,
   icon,
   title,
   colors,
+  initial,
   current,
   apply,
   clear,
 }: {
   editor: Editor;
+  id: string;
   icon: IconComponent;
   title: string;
   colors: string[];
+  initial: string;
   current?: string;
   apply: (color: string) => void;
   clear: () => void;
 }) {
+  const t = getTranslator(editor);
+  const remembered = lastColors.get(editor) ?? {};
+  const last = remembered[id] ?? initial;
+  const pick = (color: string) => {
+    lastColors.set(editor, { ...remembered, [id]: color });
+    apply(color);
+  };
   return (
-    <Popover
-      icon={icon}
-      title={title}
-      indicator={current ?? "transparent"}
-      disabled={!editor.isEditable}
-    >
-      {(close) => (
-        <div className="ce-colors">
-          {colors.map((color) => (
+    <span className="ce-split">
+      <ToolbarButton
+        icon={icon}
+        title={title}
+        active={current === last}
+        disabled={!editor.isEditable}
+        className="ce-btn-indicator ce-split-main"
+        style={{ "--ce-indicator": last } as CSSProperties}
+        onClick={() => pick(last)}
+      />
+      <Popover
+        title={`${title}: ${t("colorPicker")}`}
+        caret
+        className="ce-split-caret"
+        disabled={!editor.isEditable}
+      >
+        {(close) => (
+          <div className="ce-colors">
+            {colors.map((color) => (
+              <button
+                key={color}
+                type="button"
+                className={["ce-color", current === color && "is-active"].filter(Boolean).join(" ")}
+                style={{ background: color }}
+                title={color}
+                aria-label={color}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => {
+                  pick(color);
+                  close();
+                }}
+              />
+            ))}
             <button
-              key={color}
               type="button"
-              className={["ce-color", current === color && "is-active"].filter(Boolean).join(" ")}
-              style={{ background: color }}
-              title={color}
+              className="ce-btn ce-btn-text ce-colors-reset"
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => {
-                apply(color);
+                clear();
                 close();
               }}
-            />
-          ))}
-          <button
-            type="button"
-            className="ce-btn ce-btn-text ce-colors-reset"
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => {
-              clear();
-              close();
-            }}
-          >
-            Reset
-          </button>
-        </div>
-      )}
-    </Popover>
+            >
+              {t("colorReset")}
+            </button>
+          </div>
+        )}
+      </Popover>
+    </span>
   );
 }
 
@@ -256,7 +288,7 @@ export function basicKit(options: BasicKitOptions = {}): EditorFeature[] {
             render: ({ editor }) => (
               <ToolbarButton
                 icon={Undo2}
-                title="Undo"
+                title={getTranslator(editor)("undo")}
                 shortcut="Mod-Z"
                 disabled={!editor.can().undo()}
                 onClick={() => editor.chain().focus().undo().run()}
@@ -269,7 +301,7 @@ export function basicKit(options: BasicKitOptions = {}): EditorFeature[] {
             render: ({ editor }) => (
               <ToolbarButton
                 icon={Redo2}
-                title="Redo"
+                title={getTranslator(editor)("redo")}
                 shortcut="Mod-Shift-Z"
                 disabled={!editor.can().redo()}
                 onClick={() => editor.chain().focus().redo().run()}
@@ -283,8 +315,9 @@ export function basicKit(options: BasicKitOptions = {}): EditorFeature[] {
 
   if (levels.length) {
     const currentLabel = (editor: Editor) => {
+      const t = getTranslator(editor);
       const level = levels.find((l) => editor.isActive("heading", { level: l }));
-      return level ? `Heading ${level}` : "Paragraph";
+      return level ? t("heading", { level }) : t("paragraph");
     };
     features.push(
       defineFeature({
@@ -294,12 +327,16 @@ export function basicKit(options: BasicKitOptions = {}): EditorFeature[] {
             id: "heading",
             group: "block",
             render: ({ editor }) => (
-              <Popover title="Text style" label={currentLabel(editor)} caret>
+              <Popover
+                title={getTranslator(editor)("textStyle")}
+                label={currentLabel(editor)}
+                caret
+              >
                 {(close) => (
                   <div className="ce-menu">
                     <MenuItem
                       icon={Pilcrow}
-                      label="Paragraph"
+                      label={getTranslator(editor)("paragraph")}
                       active={editor.isActive("paragraph")}
                       onSelect={() => {
                         editor.chain().focus().setParagraph().run();
@@ -310,7 +347,7 @@ export function basicKit(options: BasicKitOptions = {}): EditorFeature[] {
                       <MenuItem
                         key={level}
                         icon={HEADING_ICONS[level]}
-                        label={`Heading ${level}`}
+                        label={getTranslator(editor)("heading", { level })}
                         active={editor.isActive("heading", { level })}
                         onSelect={() => {
                           editor.chain().focus().toggleHeading({ level }).run();
@@ -327,8 +364,8 @@ export function basicKit(options: BasicKitOptions = {}): EditorFeature[] {
         slash: [
           {
             id: "paragraph",
-            title: "Text",
-            description: "Plain paragraph",
+            title: (t) => t("text"),
+            description: (t) => t("textDescription"),
             icon: Pilcrow,
             group: "Basic",
             keywords: ["p", "paragraph"],
@@ -337,7 +374,7 @@ export function basicKit(options: BasicKitOptions = {}): EditorFeature[] {
           },
           ...levels.map((level): SlashItem => ({
             id: `heading${level}`,
-            title: `Heading ${level}`,
+            title: (t) => t("heading", { level }),
             icon: HEADING_ICONS[level],
             group: "Basic",
             keywords: [`h${level}`, "title", "tieu de"],
@@ -356,7 +393,7 @@ export function basicKit(options: BasicKitOptions = {}): EditorFeature[] {
         "bold",
         "format",
         Bold,
-        "Bold",
+        "bold",
         (e) => e.chain().focus().toggleBold().run(),
         (e) => e.isActive("bold"),
         "Mod-B",
@@ -368,7 +405,7 @@ export function basicKit(options: BasicKitOptions = {}): EditorFeature[] {
         "italic",
         "format",
         Italic,
-        "Italic",
+        "italic",
         (e) => e.chain().focus().toggleItalic().run(),
         (e) => e.isActive("italic"),
         "Mod-I",
@@ -380,7 +417,7 @@ export function basicKit(options: BasicKitOptions = {}): EditorFeature[] {
         "underline",
         "format",
         Underline,
-        "Underline",
+        "underline",
         (e) => e.chain().focus().toggleUnderline().run(),
         (e) => e.isActive("underline"),
         "Mod-U",
@@ -392,7 +429,7 @@ export function basicKit(options: BasicKitOptions = {}): EditorFeature[] {
         "strike",
         "format",
         Strikethrough,
-        "Strikethrough",
+        "strike",
         (e) => e.chain().focus().toggleStrike().run(),
         (e) => e.isActive("strike"),
         "Mod-Shift-S",
@@ -404,7 +441,7 @@ export function basicKit(options: BasicKitOptions = {}): EditorFeature[] {
         "code",
         "format",
         Code,
-        "Inline code",
+        "code",
         (e) => e.chain().focus().toggleCode().run(),
         (e) => e.isActive("code"),
         "Mod-E",
@@ -421,7 +458,7 @@ export function basicKit(options: BasicKitOptions = {}): EditorFeature[] {
       "clearFormat",
       "format",
       RemoveFormatting,
-      "Clear formatting",
+      "clearFormatting",
       (e) => e.chain().focus().unsetAllMarks().clearNodes().run(),
       () => false,
     ),
@@ -463,10 +500,12 @@ export function basicKit(options: BasicKitOptions = {}): EditorFeature[] {
             id: "textColor",
             group: "color",
             render: ({ editor }) => (
-              <ColorPopover
+              <ColorButton
                 editor={editor}
+                id="textColor"
+                initial={colors[3] ?? colors[0]}
                 icon={Baseline}
-                title="Text color"
+                title={getTranslator(editor)("textColor")}
                 colors={colors}
                 current={editor.getAttributes("textStyle").color}
                 apply={(color) => editor.chain().focus().setColor(color).run()}
@@ -478,10 +517,12 @@ export function basicKit(options: BasicKitOptions = {}): EditorFeature[] {
             id: "highlight",
             group: "color",
             render: ({ editor }) => (
-              <ColorPopover
+              <ColorButton
                 editor={editor}
+                id="highlight"
+                initial={`${colors[5] ?? colors[0]}40`}
                 icon={Highlighter}
-                title="Highlight"
+                title={getTranslator(editor)("highlight")}
                 colors={colors.map((c) => `${c}40`)}
                 current={editor.getAttributes("highlight").color}
                 apply={(color) => editor.chain().focus().setHighlight({ color }).run()}
@@ -496,11 +537,11 @@ export function basicKit(options: BasicKitOptions = {}): EditorFeature[] {
 
   if (on("textAlign")) {
     const aligns = [
-      { value: "left", icon: TextAlignStart, label: "Align left" },
-      { value: "center", icon: TextAlignCenter, label: "Align center" },
-      { value: "right", icon: TextAlignEnd, label: "Align right" },
-      { value: "justify", icon: TextAlignJustify, label: "Justify" },
-    ];
+      { value: "left", icon: TextAlignStart, label: "alignLeft" },
+      { value: "center", icon: TextAlignCenter, label: "alignCenter" },
+      { value: "right", icon: TextAlignEnd, label: "alignRight" },
+      { value: "justify", icon: TextAlignJustify, label: "alignJustify" },
+    ] satisfies { value: string; icon: IconComponent; label: MessageKey }[];
     features.push(
       defineFeature({
         name: "textAlign",
@@ -510,17 +551,18 @@ export function basicKit(options: BasicKitOptions = {}): EditorFeature[] {
             id: "textAlign",
             group: "align",
             render: ({ editor }) => {
+              const t = getTranslator(editor);
               const current =
                 aligns.find((a) => editor.isActive({ textAlign: a.value })) ?? aligns[0];
               return (
-                <Popover icon={current.icon} title="Alignment" caret>
+                <Popover icon={current.icon} title={t("alignment")} caret>
                   {(close) => (
                     <div className="ce-menu">
                       {aligns.map((align) => (
                         <MenuItem
                           key={align.value}
                           icon={align.icon}
-                          label={align.label}
+                          label={t(align.label)}
                           active={current.value === align.value}
                           onSelect={() => {
                             editor.chain().focus().setTextAlign(align.value).run();
@@ -548,7 +590,7 @@ export function basicKit(options: BasicKitOptions = {}): EditorFeature[] {
             "bulletList",
             "list",
             List,
-            "Bullet list",
+            "bulletList",
             (e) => e.chain().focus().toggleBulletList().run(),
             (e) => e.isActive("bulletList"),
             "Mod-Shift-8",
@@ -557,7 +599,7 @@ export function basicKit(options: BasicKitOptions = {}): EditorFeature[] {
             "orderedList",
             "list",
             ListOrdered,
-            "Numbered list",
+            "orderedList",
             (e) => e.chain().focus().toggleOrderedList().run(),
             (e) => e.isActive("orderedList"),
             "Mod-Shift-7",
@@ -566,7 +608,7 @@ export function basicKit(options: BasicKitOptions = {}): EditorFeature[] {
         slash: [
           {
             id: "bulletList",
-            title: "Bullet list",
+            title: (t) => t("bulletList"),
             icon: List,
             group: "Basic",
             keywords: ["ul", "list"],
@@ -575,7 +617,7 @@ export function basicKit(options: BasicKitOptions = {}): EditorFeature[] {
           },
           {
             id: "orderedList",
-            title: "Numbered list",
+            title: (t) => t("orderedList"),
             icon: ListOrdered,
             group: "Basic",
             keywords: ["ol", "list"],
@@ -597,7 +639,7 @@ export function basicKit(options: BasicKitOptions = {}): EditorFeature[] {
             "taskList",
             "list",
             ListTodo,
-            "Task list",
+            "taskList",
             (e) => e.chain().focus().toggleTaskList().run(),
             (e) => e.isActive("taskList"),
             "Mod-Shift-9",
@@ -606,7 +648,7 @@ export function basicKit(options: BasicKitOptions = {}): EditorFeature[] {
         slash: [
           {
             id: "taskList",
-            title: "Task list",
+            title: (t) => t("taskList"),
             icon: ListTodo,
             group: "Basic",
             keywords: ["todo", "checkbox"],
@@ -627,7 +669,7 @@ export function basicKit(options: BasicKitOptions = {}): EditorFeature[] {
           "blockquote",
           "insert",
           Quote,
-          "Quote",
+          "quote",
           (e) => e.chain().focus().toggleBlockquote().run(),
           (e) => e.isActive("blockquote"),
           "Mod-Shift-B",
@@ -635,7 +677,7 @@ export function basicKit(options: BasicKitOptions = {}): EditorFeature[] {
       );
       slash.push({
         id: "blockquote",
-        title: "Quote",
+        title: (t) => t("quote"),
         icon: Quote,
         group: "Basic",
         keywords: ["blockquote"],
@@ -649,14 +691,14 @@ export function basicKit(options: BasicKitOptions = {}): EditorFeature[] {
           "horizontalRule",
           "insert",
           Minus,
-          "Divider",
+          "divider",
           (e) => e.chain().focus().setHorizontalRule().run(),
           () => false,
         ),
       );
       slash.push({
         id: "horizontalRule",
-        title: "Divider",
+        title: (t) => t("divider"),
         icon: Minus,
         group: "Basic",
         keywords: ["hr", "line"],

@@ -12,7 +12,7 @@
  * Style the output with `cheese-editor/prose.css` (class `ce-prose`).
  */
 
-import { toEmbedUrl } from "./core/embed";
+import { IFRAME_SANDBOX, toEmbedUrl, toIframeUrl } from "./core/embed";
 
 export interface ContentMark {
   type: string;
@@ -61,6 +61,11 @@ export interface RenderOptions {
    * only when you trust the people who write the content.
    */
   rawHtml?: boolean | ((html: string) => string);
+  /**
+   * Hosts embeds may come from besides the built-in providers (`cheese-editor/embed`): the same list
+   * as the editor's `embed({ hosts })`.
+   */
+  embedHosts?: string[];
   /** Add `loading="lazy"` to images. Default `true`. */
   lazyImages?: boolean;
 }
@@ -130,10 +135,29 @@ const attr = (name: string, value: string | number | null | undefined) =>
     ? ""
     : ` ${name}="${escapeHtml(String(value))}"`;
 
-/** `left` is the default, so only the other three are written. */
-function alignStyle(node: ContentNode): string {
+const FONT_SIZE = /^\d{1,3}(?:\.\d{1,2})?(?:px|pt|em|rem|%)$/;
+/** Font names, quotes, commas and spaces: nothing that could end the declaration. */
+const FONT_FAMILY = /^[\w ,'"-]{1,150}$/;
+const LINE_HEIGHT = /^\d(?:\.\d{1,2})?$/;
+/** Same as `INDENT_STEP_EM` in `cheese-editor/indent`, which is not imported to keep this file free of Tiptap. */
+const INDENT_STEP_EM = 2;
+
+const styleAttr = (declarations: string[]) =>
+  declarations.length ? attr("style", declarations.join(" ")) : "";
+
+/** Alignment (`left` is the default, so only the other three), line height and indent of a block. */
+function blockAttrs(node: ContentNode): string {
+  const declarations: string[] = [];
   const align = node.attrs?.textAlign;
-  return typeof align === "string" && ALIGNMENTS.has(align) ? ` style="text-align: ${align};"` : "";
+  if (typeof align === "string" && ALIGNMENTS.has(align))
+    declarations.push(`text-align: ${align};`);
+  const lineHeight = node.attrs?.lineHeight;
+  if (typeof lineHeight === "string" && LINE_HEIGHT.test(lineHeight)) {
+    declarations.push(`line-height: ${lineHeight};`);
+  }
+  const indent = positiveInt(node.attrs?.indent, 8);
+  if (indent) declarations.push(`margin-left: ${indent * INDENT_STEP_EM}em;`);
+  return `${indent ? attr("data-indent", indent) : ""}${styleAttr(declarations)}`;
 }
 
 /** A whole number from 1 to `max`, or `null`. Accepts `"3"` as well as `3`. */
@@ -150,6 +174,8 @@ const SIMPLE_MARKS: Record<string, string> = {
   underline: "u",
   strike: "s",
   code: "code",
+  superscript: "sup",
+  subscript: "sub",
 };
 
 function renderLink(mark: ContentMark, inner: string): string {
@@ -177,8 +203,17 @@ function renderMark(mark: ContentMark, inner: string, options: RenderOptions): s
     case "link":
       return renderLink(mark, inner);
     case "textStyle": {
+      const declarations: string[] = [];
       const color = safeColor(mark.attrs?.color);
-      return color ? `<span style="color: ${color};">${inner}</span>` : inner;
+      if (color) declarations.push(`color: ${color};`);
+      const size = mark.attrs?.fontSize;
+      if (typeof size === "string" && FONT_SIZE.test(size))
+        declarations.push(`font-size: ${size};`);
+      const family = mark.attrs?.fontFamily;
+      if (typeof family === "string" && FONT_FAMILY.test(family)) {
+        declarations.push(`font-family: ${family};`);
+      }
+      return declarations.length ? `<span${styleAttr(declarations)}>${inner}</span>` : inner;
     }
     case "highlight": {
       const color = safeColor(mark.attrs?.color);
@@ -235,6 +270,15 @@ function renderVideo(node: ContentNode): string {
     : "";
 }
 
+/** An iframe of a known embed provider (or `embedHosts`). Any other address renders nothing. */
+function renderEmbed(node: ContentNode, options: RenderOptions): string {
+  const src = typeof node.attrs?.src === "string" ? node.attrs.src : "";
+  const url = src ? toIframeUrl(src, options.embedHosts) : null;
+  if (!url) return "";
+  const height = positiveInt(node.attrs?.height, 1200) ?? 450;
+  return `<div data-type="embed"${attr("data-src", url)}${attr("data-height", height)}><iframe${attr("src", url)} title="Embed"${attr("sandbox", IFRAME_SANDBOX)} loading="lazy" allow="fullscreen; clipboard-write; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"${attr("height", height)}${attr("style", `height: ${height}px;`)}></iframe></div>`;
+}
+
 function renderHtmlBlock(node: ContentNode, options: RenderOptions): string {
   const html = typeof node.attrs?.html === "string" ? node.attrs.html : "";
   const output =
@@ -284,10 +328,10 @@ function renderNode(node: unknown, options: RenderOptions, depth: number): strin
     case "doc":
       return children;
     case "paragraph":
-      return `<p${alignStyle(node)}>${children}</p>`;
+      return `<p${blockAttrs(node)}>${children}</p>`;
     case "heading": {
       const level = positiveInt(node.attrs?.level, 6) ?? 2;
-      return `<h${level}${alignStyle(node)}>${children}</h${level}>`;
+      return `<h${level}${blockAttrs(node)}>${children}</h${level}>`;
     }
     case "orderedList": {
       const start = positiveInt(node.attrs?.start, 1_000_000);
@@ -332,6 +376,8 @@ function renderNode(node: unknown, options: RenderOptions, depth: number): strin
       return renderEmoji(node, options);
     case "htmlBlock":
       return renderHtmlBlock(node, options);
+    case "embed":
+      return renderEmbed(node, options);
     default: {
       const tag = WRAPPERS[type];
       // An unknown node is not wrapped, but its content still shows.

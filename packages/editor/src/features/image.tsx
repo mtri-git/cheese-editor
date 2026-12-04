@@ -5,6 +5,7 @@ import { ImagePlus, Trash, Type } from "lucide-react";
 
 import { Popover, UrlForm } from "../components/Popover";
 import { ToolbarButton } from "../components/ToolbarButton";
+import { getTranslator } from "../core/i18n";
 import { defineFeature } from "../core/registry";
 import { pickFiles, readAsDataURL } from "../core/utils";
 
@@ -26,7 +27,8 @@ export function image(options: ImageFeatureOptions = {}) {
   const insertFiles = async (editor: Editor, files: File[], pos?: number) => {
     for (const file of files.filter((f) => f.type.startsWith("image/"))) {
       if (file.size > maxSize) {
-        onError(new Error(`Image "${file.name}" exceeds ${Math.round(maxSize / 1024 / 1024)} MB`));
+        const size = Math.round(maxSize / 1024 / 1024);
+        onError(new Error(getTranslator(editor)("imageTooLarge", { name: file.name, size })));
         continue;
       }
       try {
@@ -88,7 +90,7 @@ export function image(options: ImageFeatureOptions = {}) {
         render: ({ editor }) => (
           <ToolbarButton
             icon={ImagePlus}
-            title="Image"
+            title={getTranslator(editor)("image")}
             disabled={!editor.isEditable}
             onClick={() => void pickAndInsert(editor)}
           />
@@ -98,8 +100,8 @@ export function image(options: ImageFeatureOptions = {}) {
     slash: [
       {
         id: "image",
-        title: "Image",
-        description: "Upload an image",
+        title: (t) => t("image"),
+        description: (t) => t("imageDescription"),
         icon: ImagePlus,
         group: "Media",
         keywords: ["picture", "photo", "anh", "hinh"],
@@ -113,28 +115,31 @@ export function image(options: ImageFeatureOptions = {}) {
       {
         id: "image",
         shouldShow: ({ editor }) => editor.isActive("image"),
-        render: ({ editor }) => (
-          <>
-            <Popover icon={Type} title="Alt text">
-              {(close) => (
-                <UrlForm
-                  initial={editor.getAttributes("image").alt ?? ""}
-                  placeholder="Describe the image"
-                  submitLabel="Save"
-                  onSubmit={(alt) => {
-                    editor.chain().focus().updateAttributes("image", { alt }).run();
-                    close();
-                  }}
-                />
-              )}
-            </Popover>
-            <ToolbarButton
-              icon={Trash}
-              title="Delete image"
-              onClick={() => editor.chain().focus().deleteSelection().run()}
-            />
-          </>
-        ),
+        render: ({ editor }) => {
+          const t = getTranslator(editor);
+          return (
+            <>
+              <Popover icon={Type} title={t("imageAlt")}>
+                {(close) => (
+                  <UrlForm
+                    initial={editor.getAttributes("image").alt ?? ""}
+                    placeholder={t("imageAltPlaceholder")}
+                    submitLabel={t("save")}
+                    onSubmit={(alt) => {
+                      editor.chain().focus().updateAttributes("image", { alt }).run();
+                      close();
+                    }}
+                  />
+                )}
+              </Popover>
+              <ToolbarButton
+                icon={Trash}
+                title={t("imageDelete")}
+                onClick={() => editor.chain().focus().deleteSelection().run()}
+              />
+            </>
+          );
+        },
       },
     ],
   });

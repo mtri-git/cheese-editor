@@ -2,6 +2,7 @@ import { Details, DetailsContent, DetailsSummary } from "@tiptap/extension-detai
 import { ChevronsDownUp } from "lucide-react";
 
 import { ToolbarButton } from "../components/ToolbarButton";
+import { getTranslator } from "../core/i18n";
 import { defineFeature } from "../core/registry";
 
 /** Collapsible block (`<details>` / `<summary>`). */
@@ -20,7 +21,7 @@ export function details() {
         render: ({ editor }) => (
           <ToolbarButton
             icon={ChevronsDownUp}
-            title="Toggle block"
+            title={getTranslator(editor)("details")}
             active={editor.isActive("details")}
             disabled={!editor.isEditable}
             onClick={() =>
@@ -35,8 +36,8 @@ export function details() {
     slash: [
       {
         id: "details",
-        title: "Toggle block",
-        description: "Collapsible section",
+        title: (t) => t("details"),
+        description: (t) => t("detailsDescription"),
         icon: ChevronsDownUp,
         group: "Insert",
         keywords: ["details", "collapse", "accordion", "thu gon"],

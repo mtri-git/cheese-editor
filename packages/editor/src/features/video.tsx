@@ -4,6 +4,7 @@ import { UrlForm } from "../components/Popover";
 import { ToolbarButton } from "../components/ToolbarButton";
 import { createNodeFeature } from "../core/createNodeFeature";
 import { toEmbedUrl } from "../core/embed";
+import { getTranslator } from "../core/i18n";
 
 export { toEmbedUrl };
 
@@ -12,14 +13,15 @@ export const video = () =>
   createNodeFeature({
     name: "video",
     attrs: { src: "" },
-    component: ({ attrs, updateAttrs, editable, selected }) => {
+    component: ({ attrs, updateAttrs, editable, selected, editor }) => {
+      const t = getTranslator(editor);
       if (!attrs.src) {
         return editable ? (
           <div className="ce-embed-empty" contentEditable={false}>
             <Video size={18} />
             <UrlForm
-              placeholder="Paste a YouTube, Vimeo or .mp4 URL"
-              submitLabel="Embed"
+              placeholder={t("videoPlaceholder")}
+              submitLabel={t("videoEmbed")}
               onSubmit={(src) => src && updateAttrs({ src })}
             />
           </div>
@@ -34,7 +36,7 @@ export const video = () =>
           {embed ? (
             <iframe
               src={embed}
-              title="Video"
+              title={t("video")}
               allowFullScreen
               allow="autoplay; encrypted-media; picture-in-picture"
             />
@@ -44,14 +46,18 @@ export const video = () =>
         </div>
       );
     },
-    toolbar: { icon: Video, title: "Video" },
+    toolbar: { icon: Video, title: (t) => t("video") },
     slash: {
-      title: "Video",
-      description: "YouTube, Vimeo or mp4",
+      title: (t) => t("video"),
+      description: (t) => t("videoDescription"),
       icon: Video,
       keywords: ["youtube", "vimeo", "embed"],
     },
-    bubble: ({ deleteNode }) => (
-      <ToolbarButton icon={Trash} title="Delete video" onClick={deleteNode} />
+    bubble: ({ editor, deleteNode }) => (
+      <ToolbarButton
+        icon={Trash}
+        title={getTranslator(editor)("videoDelete")}
+        onClick={deleteNode}
+      />
     ),
   });

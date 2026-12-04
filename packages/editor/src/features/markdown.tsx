@@ -1,17 +1,18 @@
 import { Extension, type Editor } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
-import { FileDown, FileUp } from "lucide-react";
+import { FileDown, FileText, FileUp } from "lucide-react";
 
-import { ToolbarButton } from "../components/ToolbarButton";
+import { MenuItem, Popover } from "../components/Popover";
+import { getTranslator } from "../core/i18n";
 import { defineFeature } from "../core/registry";
 import { downloadFile, pickFiles } from "../core/utils";
 
 export interface MarkdownFeatureOptions {
   /** Convert pasted plain text that looks like markdown. Default true. */
   paste?: boolean;
-  /** Show the "Import .md" toolbar button. Default true. */
+  /** Show "Import .md" in the toolbar's Markdown menu. Default true. */
   importButton?: boolean;
-  /** Show the "Export .md" toolbar button. Default true. */
+  /** Show "Export .md" in the toolbar's Markdown menu. Default true. */
   exportButton?: boolean;
   /** File name used when exporting. Default "document.md". */
   exportFileName?: string;
@@ -98,40 +99,45 @@ export function markdown(options: MarkdownFeatureOptions = {}) {
   return defineFeature({
     name: "markdown",
     extensions: paste ? [MarkdownPaste] : [],
-    toolbar: [
-      ...(importButton
+    toolbar:
+      importButton || exportButton
         ? [
             {
-              id: "importMarkdown",
+              id: "markdown",
               group: "io",
-              render: ({ editor }: { editor: Editor }) => (
-                <ToolbarButton
-                  icon={FileUp}
-                  title="Import Markdown (.md)"
-                  disabled={!editor.isEditable}
-                  onClick={() => void importMarkdownFile(editor)}
-                />
-              ),
+              render: ({ editor }: { editor: Editor }) => {
+                const t = getTranslator(editor);
+                return (
+                  <Popover icon={FileText} title={t("markdownMenu")} caret align="end">
+                    {(close) => (
+                      <div className="ce-menu">
+                        {importButton && (
+                          <MenuItem
+                            icon={FileUp}
+                            label={t("importMarkdown")}
+                            onSelect={() => {
+                              close();
+                              if (editor.isEditable) void importMarkdownFile(editor);
+                            }}
+                          />
+                        )}
+                        {exportButton && (
+                          <MenuItem
+                            icon={FileDown}
+                            label={t("exportMarkdown")}
+                            onSelect={() => {
+                              close();
+                              downloadFile(exportFileName, editor.getMarkdown(), "text/markdown");
+                            }}
+                          />
+                        )}
+                      </div>
+                    )}
+                  </Popover>
+                );
+              },
             },
           ]
-        : []),
-      ...(exportButton
-        ? [
-            {
-              id: "exportMarkdown",
-              group: "io",
-              render: ({ editor }: { editor: Editor }) => (
-                <ToolbarButton
-                  icon={FileDown}
-                  title="Export Markdown (.md)"
-                  onClick={() =>
-                    downloadFile(exportFileName, editor.getMarkdown(), "text/markdown")
-                  }
-                />
-              ),
-            },
-          ]
-        : []),
-    ],
+        : [],
   });
 }

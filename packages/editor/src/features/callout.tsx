@@ -11,16 +11,17 @@ import {
 
 import { ToolbarButton, ToolbarSeparator } from "../components/ToolbarButton";
 import { createNodeFeature, NodeContent } from "../core/createNodeFeature";
+import { getTranslator, type MessageKey } from "../core/i18n";
 import type { IconComponent } from "../core/types";
 
 export type CalloutType = "info" | "tip" | "success" | "warning" | "danger";
 
-const TYPES: Record<CalloutType, { icon: IconComponent; label: string; github: string }> = {
-  info: { icon: Info, label: "Info", github: "NOTE" },
-  tip: { icon: Lightbulb, label: "Tip", github: "TIP" },
-  success: { icon: CircleCheck, label: "Success", github: "IMPORTANT" },
-  warning: { icon: TriangleAlert, label: "Warning", github: "WARNING" },
-  danger: { icon: OctagonAlert, label: "Danger", github: "CAUTION" },
+const TYPES: Record<CalloutType, { icon: IconComponent; label: MessageKey; github: string }> = {
+  info: { icon: Info, label: "callout.info", github: "NOTE" },
+  tip: { icon: Lightbulb, label: "callout.tip", github: "TIP" },
+  success: { icon: CircleCheck, label: "callout.success", github: "IMPORTANT" },
+  warning: { icon: TriangleAlert, label: "callout.warning", github: "WARNING" },
+  danger: { icon: OctagonAlert, label: "callout.danger", github: "CAUTION" },
 };
 
 /** `> [!TIP]` header line followed by the remaining `>` lines of the quote. */
@@ -90,26 +91,29 @@ export const callout = () =>
         );
       },
     },
-    toolbar: { icon: MessageSquareWarning, title: "Callout" },
+    toolbar: { icon: MessageSquareWarning, title: (t) => t("callout") },
     slash: {
-      title: "Callout",
-      description: "Highlighted note",
+      title: (t) => t("callout"),
+      description: (t) => t("calloutDescription"),
       icon: MessageSquareWarning,
       keywords: ["note", "alert", "info", "warning", "ghi chu"],
     },
-    bubble: ({ attrs, updateAttrs, deleteNode }) => (
-      <>
-        {(Object.keys(TYPES) as CalloutType[]).map((type) => (
-          <ToolbarButton
-            key={type}
-            icon={TYPES[type].icon}
-            title={TYPES[type].label}
-            active={attrs.variant === type}
-            onClick={() => updateAttrs({ variant: type })}
-          />
-        ))}
-        <ToolbarSeparator />
-        <ToolbarButton icon={Trash} title="Delete callout" onClick={deleteNode} />
-      </>
-    ),
+    bubble: ({ editor, attrs, updateAttrs, deleteNode }) => {
+      const t = getTranslator(editor);
+      return (
+        <>
+          {(Object.keys(TYPES) as CalloutType[]).map((type) => (
+            <ToolbarButton
+              key={type}
+              icon={TYPES[type].icon}
+              title={t(TYPES[type].label)}
+              active={attrs.variant === type}
+              onClick={() => updateAttrs({ variant: type })}
+            />
+          ))}
+          <ToolbarSeparator />
+          <ToolbarButton icon={Trash} title={t("calloutDelete")} onClick={deleteNode} />
+        </>
+      );
+    },
   });

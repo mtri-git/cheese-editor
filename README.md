@@ -42,23 +42,90 @@ export function Page() {
 
 ### Tính năng có sẵn
 
-| Import                     | Nội dung                                                                                                                                                                                                        |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `basicKit(options)`        | Paragraph/heading, bold/italic/underline/strike/code, link, màu chữ + highlight, căn lề, bullet/numbered/task list, quote, divider, undo/redo, **markdown** (import file `.md`, export, tự nhận dạng khi paste) |
-| `cheese-editor/image`      | Upload (mặc định base64, truyền `upload` để đưa lên server), paste/kéo thả ảnh, resize, alt text                                                                                                                |
-| `cheese-editor/table`      | Bảng với bubble menu thêm/xóa hàng cột, merge/split, header                                                                                                                                                     |
-| `cheese-editor/code-block` | Code block có syntax highlight (lowlight, cần cài `lowlight`) và chọn ngôn ngữ                                                                                                                                  |
-| `cheese-editor/callout`    | Khối ghi chú 5 màu, import/export theo cú pháp GitHub `> [!NOTE]`                                                                                                                                               |
-| `cheese-editor/details`    | Khối thu gọn (`<details>`)                                                                                                                                                                                      |
-| `cheese-editor/video`      | Nhúng YouTube / Vimeo / mp4                                                                                                                                                                                     |
-| `cheese-editor/html-block` | Khối HTML thô (widget nhúng, bảng có class…), giữ nguyên như đã viết. Xem mã nguồn và preview trong iframe sandbox (không chạy script)                                                                          |
-| `cheese-editor/emoji`      | Gõ `:smile` để gợi ý, kèm picker trên toolbar                                                                                                                                                                   |
+| Import                          | Nội dung                                                                                                                                                                                                        |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `basicKit(options)`             | Paragraph/heading, bold/italic/underline/strike/code, link, màu chữ + highlight, căn lề, bullet/numbered/task list, quote, divider, undo/redo, **markdown** (import file `.md`, export, tự nhận dạng khi paste) |
+| `cheese-editor/image`           | Upload (mặc định base64, truyền `upload` để đưa lên server), paste/kéo thả ảnh, resize, alt text                                                                                                                |
+| `cheese-editor/table`           | Bảng với bubble menu thêm/xóa hàng cột, merge/split, header                                                                                                                                                     |
+| `cheese-editor/code-block`      | Code block có syntax highlight (lowlight, cần cài `lowlight`) và chọn ngôn ngữ                                                                                                                                  |
+| `cheese-editor/callout`         | Khối ghi chú 5 màu, import/export theo cú pháp GitHub `> [!NOTE]`                                                                                                                                               |
+| `cheese-editor/details`         | Khối thu gọn (`<details>`)                                                                                                                                                                                      |
+| `cheese-editor/video`           | Nhúng YouTube / Vimeo / mp4                                                                                                                                                                                     |
+| `cheese-editor/html-block`      | Khối HTML thô (widget nhúng, bảng có class…), giữ nguyên như đã viết. Xem mã nguồn và preview trong iframe sandbox (không chạy script)                                                                          |
+| `cheese-editor/emoji`           | Gõ `:smile` để gợi ý, kèm picker trên toolbar                                                                                                                                                                   |
+| `cheese-editor/font`            | `fontFamily({ fonts })` và `fontSize({ sizes })`: dropdown phông chữ và cỡ chữ                                                                                                                                  |
+| `cheese-editor/line-height`     | `lineHeight({ values })`: giãn dòng cho đoạn văn và tiêu đề                                                                                                                                                     |
+| `cheese-editor/indent`          | `indent({ max })`: tăng/giảm thụt lề (Tab / Shift+Tab). Trong danh sách thì lồng mục vào mục trên                                                                                                               |
+| `cheese-editor/superscript`     | `superscript()` (`Ctrl+.`) và `subscript()` (`Ctrl+,`): x², H₂O                                                                                                                                                 |
+| `cheese-editor/embed`           | `embed({ hosts })`: nhúng iframe từ Google Maps, OpenStreetMap, Figma, CodePen, CodeSandbox, Spotify, SoundCloud, Loom. Dán link hoặc mã `<iframe>`. Gõ `/map` hoặc `/embed`                                    |
+| `cheese-editor/character-count` | `characterCount({ limit })` và `<CharacterCount />` (đặt làm con của `<Editor>`): đếm từ, ký tự, giới hạn độ dài                                                                                                |
 
 Link không có `target` và `rel` trừ khi bật "Open in new tab" trong popover link: khi đó là `target="_blank" rel="noopener noreferrer"`. Không có `nofollow`, để công cụ tìm kiếm vẫn theo link của chính trang web.
+
+```tsx
+import { CharacterCount, characterCount } from "cheese-editor/character-count";
+import { embed } from "cheese-editor/embed";
+import { fontFamily, fontSize } from "cheese-editor/font";
+import { indent } from "cheese-editor/indent";
+import { lineHeight } from "cheese-editor/line-height";
+import { subscript, superscript } from "cheese-editor/superscript";
+
+const features = [
+  ...basicKit(),
+  fontFamily(),
+  fontSize(),
+  lineHeight(),
+  indent(),
+  superscript(),
+  subscript(),
+  embed(),
+  characterCount({ limit: 5000 }),
+];
+
+<Editor features={features}>
+  <CharacterCount />
+</Editor>;
+```
+
+Khối nhúng chỉ nhận `https` của các trang trong danh sách trên, kể cả khi render, nên không ai nhúng được một trang bất kỳ vào bài viết. Thêm trang của bạn bằng `embed({ hosts: ["embed.example.com"] })` và truyền cùng danh sách đó cho `renderContent(doc, { embedHosts: [...] })`. Iframe khi render có `sandbox`, `loading="lazy"` và `referrerpolicy`.
 
 Bỏ bớt tính năng trong basicKit: `basicKit({ color: false, taskList: false, heading: [1, 2] })`.
 
 Luôn bật sẵn: slash menu (`/`), bubble menu khi bôi đen, drag handle cho từng block (tự viết, không kéo theo Yjs như drag handle chính thức của Tiptap).
+
+### Toolbar
+
+Toolbar luôn nằm trên một hàng. Nhóm nào không vừa thì chuyển vào nút `⋯`, bắt đầu từ nhóm cuối. Nút **Insert** và menu Markdown luôn hiện. Menu Insert gom các khối có thể chèn: ảnh, bảng, callout, video, node custom, cùng quote và divider. Tắt menu này bằng `insertMenu={false}`, khi đó mỗi khối có nút riêng. Hai nút màu là nút tách đôi: bấm vào icon thì áp màu vừa dùng, bấm ▾ thì mở bảng màu.
+
+## Ngôn ngữ (i18n)
+
+Có sẵn tiếng Anh (`en`, mặc định) và tiếng Việt (`vi`). Prop `locale` đổi được khi editor đang chạy.
+
+```tsx
+<Editor features={features} locale="vi" />
+
+// Đổi vài câu chữ, hoặc thêm một ngôn ngữ khác: các key nằm trong `en` (export từ "cheese-editor").
+<Editor features={features} locale="en" messages={{ bold: "Strong", placeholder: "Write…" }} />
+```
+
+Feature custom dùng chữ theo ngôn ngữ của editor như sau:
+
+```tsx
+import { getTranslator } from "cheese-editor";
+
+createNodeFeature({
+  // ...
+  toolbar: { icon: Package, title: (t) => t("productCard") }, // chuỗi thường vẫn được
+  slash: { title: (t) => t("productCard"), keywords: ["product", "san pham"] },
+  bubble: ({ editor, deleteNode }) => (
+    <ToolbarButton title={getTranslator(editor)("delete")} onClick={deleteNode} />
+  ),
+});
+
+<Editor features={features} locale="vi" messages={{ productCard: "Sản phẩm", delete: "Xóa" }} />;
+```
+
+Thiếu key ở ngôn ngữ đang dùng thì lấy tiếng Anh, thiếu luôn thì hiện chính key. Tìm trong menu `/` khớp cả tên đã dịch lẫn tên tiếng Anh, nên gõ `/table` hay `/bang` đều ra "Bảng".
 
 ## Thêm component custom
 

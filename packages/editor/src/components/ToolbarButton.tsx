@@ -6,18 +6,21 @@ export interface ToolbarButtonProps extends Omit<ButtonHTMLAttributes<HTMLButton
   icon?: IconComponent;
   title: string;
   active?: boolean;
-  /** Shown after the title in the native tooltip, e.g. "Mod-B". */
+  /** Shown after the title in the tooltip, e.g. "Mod-B". */
   shortcut?: string;
   children?: ReactNode;
 }
 
 const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 
+const MAC_KEYS: Record<string, string> = { Mod: "⌘", Shift: "⇧", Alt: "⌥" };
+
+/** "Mod-Shift-Z" as "⌘⇧Z" on a Mac and "Ctrl+Shift+Z" elsewhere. */
 function formatShortcut(shortcut: string) {
-  return shortcut
-    .replace(/Mod/g, isMac ? "⌘" : "Ctrl")
-    .replace(/Shift/g, isMac ? "⇧" : "Shift")
-    .replace(/Alt/g, isMac ? "⌥" : "Alt");
+  const keys = shortcut.split("-");
+  return isMac
+    ? keys.map((key) => MAC_KEYS[key] ?? key).join("")
+    : keys.map((key) => (key === "Mod" ? "Ctrl" : key)).join("+");
 }
 
 export const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(
@@ -26,13 +29,14 @@ export const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(
       ref={ref}
       type="button"
       className={["ce-btn", active && "is-active", className].filter(Boolean).join(" ")}
-      title={shortcut ? `${title} (${formatShortcut(shortcut)})` : title}
+      data-ce-tooltip={title}
+      data-ce-shortcut={shortcut ? formatShortcut(shortcut) : undefined}
       aria-label={title}
       aria-pressed={active}
       onMouseDown={(event) => event.preventDefault()}
       {...rest}
     >
-      {Icon && <Icon size={16} />}
+      {Icon && <Icon size={18} />}
       {children}
     </button>
   ),

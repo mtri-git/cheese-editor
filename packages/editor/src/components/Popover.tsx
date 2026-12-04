@@ -17,6 +17,8 @@ export interface PopoverProps {
   indicator?: string;
   /** Panel alignment relative to the trigger. Default "start". */
   align?: "start" | "end";
+  /** Extra class on the trigger button. */
+  className?: string;
   children: (close: () => void) => ReactNode;
 }
 
@@ -30,6 +32,7 @@ export function Popover({
   caret,
   indicator,
   align = "start",
+  className,
   children,
 }: PopoverProps) {
   const [open, setOpen] = useState(false);
@@ -63,7 +66,11 @@ export function Popover({
         aria-expanded={open}
         // Only point at the panel while it exists: a reference to a missing id is invalid.
         aria-controls={open ? panelId : undefined}
-        className={[label && "ce-btn-labeled", indicator !== undefined && "ce-btn-indicator"]
+        className={[
+          label && "ce-btn-labeled",
+          indicator !== undefined && "ce-btn-indicator",
+          className,
+        ]
           .filter(Boolean)
           .join(" ")}
         style={indicator ? ({ "--ce-indicator": indicator } as CSSProperties) : undefined}

@@ -9,6 +9,7 @@ import { common, createLowlight } from "lowlight";
 import { SquareCode } from "lucide-react";
 
 import { ToolbarButton } from "../components/ToolbarButton";
+import { getTranslator } from "../core/i18n";
 import { defineFeature } from "../core/registry";
 
 type Lowlight = ReturnType<typeof createLowlight>;
@@ -36,7 +37,7 @@ function CodeBlockView({ node, updateAttributes, extension, editor }: ReactNodeV
         value={language}
         onChange={(event) => updateAttributes({ language: event.target.value || null })}
       >
-        <option value="">auto</option>
+        <option value="">{getTranslator(editor)("codeLanguageAuto")}</option>
         {languages.map((lang) => (
           <option key={lang} value={lang}>
             {lang}
@@ -72,7 +73,7 @@ export function codeBlock(options: CodeBlockFeatureOptions = {}) {
         render: ({ editor }) => (
           <ToolbarButton
             icon={SquareCode}
-            title="Code block"
+            title={getTranslator(editor)("codeBlock")}
             shortcut="Mod-Alt-C"
             active={editor.isActive("codeBlock")}
             disabled={!editor.isEditable}
@@ -84,8 +85,8 @@ export function codeBlock(options: CodeBlockFeatureOptions = {}) {
     slash: [
       {
         id: "codeBlock",
-        title: "Code block",
-        description: "Syntax highlighted code",
+        title: (t) => t("codeBlock"),
+        description: (t) => t("codeBlockDescription"),
         icon: SquareCode,
         group: "Insert",
         keywords: ["code", "pre", "```"],

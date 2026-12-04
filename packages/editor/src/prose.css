@@ -144,6 +144,15 @@
   height: 100%;
   border: 0;
 }
+.ce-prose :where([data-type="embed"]) {
+  border-radius: var(--ce-radius);
+  overflow: hidden;
+}
+.ce-prose :where([data-type="embed"] iframe) {
+  display: block;
+  width: 100%;
+  border: 0;
+}
 .ce-prose :where([data-type="emoji"]) {
   line-height: 1;
 }

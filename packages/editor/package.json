@@ -1,6 +1,6 @@
 {
   "name": "cheese-editor",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Lightweight, extensible React rich text editor built on Tiptap v3",
   "keywords": [
     "cms",
@@ -71,6 +71,30 @@
     "./video": {
       "types": "./dist/video.d.ts",
       "import": "./dist/video.js"
+    },
+    "./font": {
+      "types": "./dist/font.d.ts",
+      "import": "./dist/font.js"
+    },
+    "./line-height": {
+      "types": "./dist/line-height.d.ts",
+      "import": "./dist/line-height.js"
+    },
+    "./indent": {
+      "types": "./dist/indent.d.ts",
+      "import": "./dist/indent.js"
+    },
+    "./superscript": {
+      "types": "./dist/superscript.d.ts",
+      "import": "./dist/superscript.js"
+    },
+    "./embed": {
+      "types": "./dist/embed.d.ts",
+      "import": "./dist/embed.js"
+    },
+    "./character-count": {
+      "types": "./dist/character-count.d.ts",
+      "import": "./dist/character-count.js"
     },
     "./render": {
       "types": "./dist/render.d.ts",

@@ -2,6 +2,34 @@
 
 Mỗi phiên bản có một mục `## X.Y.Z`. Khi phát hành, workflow `release` lấy đúng mục của phiên bản đó làm ghi chú cho GitHub release (xem `RELEASING.md`).
 
+## 0.3.0
+
+### Thêm
+
+- Feature mới, mỗi cái một subpath, cần thì import:
+  - `cheese-editor/font`: `fontFamily()` và `fontSize()`.
+  - `cheese-editor/line-height`: `lineHeight()`.
+  - `cheese-editor/indent`: `indent()`, phím Tab và Shift+Tab, lồng mục trong danh sách.
+  - `cheese-editor/superscript`: `superscript()` và `subscript()`. Markdown lưu chúng dạng `<sup>`/`<sub>`.
+  - `cheese-editor/embed`: `embed()` nhúng iframe từ bản đồ (Google Maps, OpenStreetMap), Figma, CodePen, CodeSandbox, Spotify, SoundCloud, Loom. Dùng một danh sách trang được phép chung với `render`.
+  - `cheese-editor/character-count`: `characterCount()` và `<CharacterCount />`.
+- `cheese-editor/render` hiển thị được cỡ chữ, phông chữ, giãn dòng, thụt lề, `<sup>`/`<sub>` và khối nhúng. Có thêm tuỳ chọn `embedHosts`. Giá trị không hợp lệ bị bỏ qua.
+- Nhóm toolbar `font`, đứng sau nhóm danh sách.
+- Hai feature dùng chung một extension (như `TextStyle`) chỉ nạp nó một lần.
+- i18n: tiếng Anh (`en`, mặc định) và tiếng Việt (`vi`) cho mọi chữ của editor: toolbar, menu `/`, bubble menu, placeholder, tooltip, tên cho trình đọc màn hình. Prop `locale` đổi được khi editor đang chạy. Prop `messages` đổi từng câu, thêm ngôn ngữ khác, hoặc chứa chữ cho feature custom. Export `en`, `vi`, `createTranslator`, `getTranslator`, `resolveText`.
+- `title` và `description` của slash item, `toolbar.title` và `slash.title` của `createNodeFeature` nhận thêm dạng hàm `(t) => t("key")`. Chuỗi thường vẫn dùng được như trước.
+- Toolbar giữ trên một hàng: nhóm nào không vừa thì vào nút `⋯`. Nút Insert và menu Markdown luôn hiện.
+- Tooltip riêng thay cho `title` của trình duyệt: hiện nhanh hơn, có phím tắt (`Ctrl+B`, `⌘B`).
+
+### Thay đổi
+
+- Toolbar trông khác: icon 18px đậm hơn, nút 32px, vạch ngăn giữa các nhóm gọn hơn, nút Insert dùng màu nhấn.
+- Màu chữ và tô nền là nút tách đôi: icon áp màu vừa dùng, ▾ mở bảng màu.
+- Hai nút import và export Markdown gộp thành một menu Markdown. Id của toolbar item đổi từ `importMarkdown`/`exportMarkdown` thành `markdown`.
+- Quote và divider chuyển vào menu Insert khi `insertMenu` bật.
+- `filterSlashItems(items, query, t?)` nhận thêm translator, và khớp cả tên đã dịch lẫn tên tiếng Anh.
+- `ToolbarButton` không còn đặt thuộc tính `title`. Chữ tooltip nằm ở `data-ce-tooltip`, tên đọc được vẫn là `aria-label`.
+
 ## 0.2.0
 
 Gồm cả các thay đổi của 0.1.1 (bản đó chưa lên được npm).

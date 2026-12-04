@@ -1,6 +1,8 @@
 import type { AnyExtension, Editor, Range } from "@tiptap/core";
 import type { ComponentType, ReactNode } from "react";
 
+import type { Text } from "./i18n";
+
 export type IconComponent = ComponentType<{ size?: number | string; className?: string }>;
 
 /** Toolbar groups are rendered in this order, separated by a divider. */
@@ -11,6 +13,8 @@ export const TOOLBAR_GROUPS = [
   "color",
   "align",
   "list",
+  // Optional add-ons (font family / size): after the basics, so they are the first to go into "More".
+  "font",
   "insert",
   "io",
 ] as const;
@@ -27,8 +31,9 @@ export interface ToolbarItem {
 
 export interface SlashItem {
   id: string;
-  title: string;
-  description?: string;
+  /** A string, or `(t) => t("key")` to follow the editor's locale. */
+  title: Text;
+  description?: Text;
   icon?: IconComponent;
   /** Extra words matched by the slash search. */
   keywords?: string[];

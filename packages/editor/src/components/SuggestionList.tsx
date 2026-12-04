@@ -1,6 +1,7 @@
 import { computePosition, flip, offset, shift } from "@floating-ui/dom";
 import { ReactRenderer } from "@tiptap/react";
 import type { SuggestionOptions, SuggestionProps } from "@tiptap/suggestion";
+import { getTranslator } from "../core/i18n";
 import {
   forwardRef,
   useEffect,
@@ -24,14 +25,7 @@ interface SuggestionListProps<T> {
 }
 
 function SuggestionListInner<T>(
-  {
-    items,
-    command,
-    renderItem,
-    getKey,
-    getGroup,
-    emptyText = "No results",
-  }: SuggestionListProps<T>,
+  { items, command, renderItem, getKey, getGroup, emptyText }: SuggestionListProps<T>,
   ref: React.ForwardedRef<SuggestionListHandle>,
 ) {
   const [selected, setSelected] = useState(0);
@@ -122,6 +116,7 @@ export function createSuggestionRenderer<T>(
 
     const toProps = (props: SuggestionProps<T>) => ({
       ...listProps,
+      emptyText: listProps.emptyText ?? getTranslator(props.editor)("noResults"),
       items: props.items,
       command: (item: T) => props.command(item),
     });

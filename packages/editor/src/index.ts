@@ -40,6 +40,20 @@ export {
   type IconComponent,
 } from "./core/types";
 export {
+  en,
+  vi,
+  locales,
+  createTranslator,
+  getTranslator,
+  resolveText,
+  I18n,
+  type LocaleName,
+  type Messages,
+  type MessageKey,
+  type Translate,
+  type Text,
+} from "./core/i18n";
+export {
   deleteNodeOfType,
   pickFiles,
   readAsDataURL,

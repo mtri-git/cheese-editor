@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 
 import { ToolbarButton, ToolbarSeparator } from "../components/ToolbarButton";
+import { getTranslator, type MessageKey } from "../core/i18n";
 import { defineFeature } from "../core/registry";
 import type { IconComponent } from "../core/types";
 import { closestSelectionElement } from "../core/utils";
@@ -29,7 +30,7 @@ export interface TableFeatureOptions {
 
 type TableAction = {
   icon: IconComponent;
-  title: string;
+  title: MessageKey;
   run: (editor: Editor) => boolean;
   can: (editor: Editor) => boolean;
 };
@@ -37,64 +38,64 @@ type TableAction = {
 const actions: (TableAction | "|")[] = [
   {
     icon: ArrowUpFromLine,
-    title: "Insert row above",
+    title: "tableRowAbove",
     run: (e) => e.chain().focus().addRowBefore().run(),
     can: (e) => e.can().addRowBefore(),
   },
   {
     icon: ArrowDownFromLine,
-    title: "Insert row below",
+    title: "tableRowBelow",
     run: (e) => e.chain().focus().addRowAfter().run(),
     can: (e) => e.can().addRowAfter(),
   },
   {
     icon: Rows3,
-    title: "Delete row",
+    title: "tableRowDelete",
     run: (e) => e.chain().focus().deleteRow().run(),
     can: (e) => e.can().deleteRow(),
   },
   "|",
   {
     icon: ArrowLeftFromLine,
-    title: "Insert column left",
+    title: "tableColumnLeft",
     run: (e) => e.chain().focus().addColumnBefore().run(),
     can: (e) => e.can().addColumnBefore(),
   },
   {
     icon: ArrowRightFromLine,
-    title: "Insert column right",
+    title: "tableColumnRight",
     run: (e) => e.chain().focus().addColumnAfter().run(),
     can: (e) => e.can().addColumnAfter(),
   },
   {
     icon: Columns3,
-    title: "Delete column",
+    title: "tableColumnDelete",
     run: (e) => e.chain().focus().deleteColumn().run(),
     can: (e) => e.can().deleteColumn(),
   },
   "|",
   {
     icon: TableCellsMerge,
-    title: "Merge cells",
+    title: "tableMergeCells",
     run: (e) => e.chain().focus().mergeCells().run(),
     can: (e) => e.can().mergeCells(),
   },
   {
     icon: TableCellsSplit,
-    title: "Split cell",
+    title: "tableSplitCell",
     run: (e) => e.chain().focus().splitCell().run(),
     can: (e) => e.can().splitCell(),
   },
   {
     icon: PanelTop,
-    title: "Toggle header row",
+    title: "tableHeaderRow",
     run: (e) => e.chain().focus().toggleHeaderRow().run(),
     can: (e) => e.can().toggleHeaderRow(),
   },
   "|",
   {
     icon: Trash,
-    title: "Delete table",
+    title: "tableDelete",
     run: (e) => e.chain().focus().deleteTable().run(),
     can: (e) => e.can().deleteTable(),
   },
@@ -117,7 +118,7 @@ export function table(options: TableFeatureOptions = {}) {
         render: ({ editor }) => (
           <ToolbarButton
             icon={Table}
-            title="Table"
+            title={getTranslator(editor)("table")}
             disabled={!editor.isEditable || editor.isActive("table")}
             onClick={() => insert(editor)}
           />
@@ -127,8 +128,8 @@ export function table(options: TableFeatureOptions = {}) {
     slash: [
       {
         id: "table",
-        title: "Table",
-        description: `${rows}×${cols} table`,
+        title: (t) => t("table"),
+        description: (t) => t("tableDescription", { rows, cols }),
         icon: Table,
         group: "Insert",
         keywords: ["grid", "bang"],
@@ -153,7 +154,7 @@ export function table(options: TableFeatureOptions = {}) {
                 <ToolbarButton
                   key={action.title}
                   icon={action.icon}
-                  title={action.title}
+                  title={getTranslator(editor)(action.title)}
                   disabled={!action.can(editor)}
                   onClick={() => action.run(editor)}
                 />

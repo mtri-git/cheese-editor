@@ -2,6 +2,8 @@ import { Extension } from "@tiptap/core";
 import { NodeSelection, Plugin, PluginKey } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
 
+import { getTranslator } from "../core/i18n";
+
 const GRIP_SVG =
   '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="5" r="1.6"/><circle cx="15" cy="5" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="19" r="1.6"/><circle cx="15" cy="19" r="1.6"/></svg>';
 
@@ -37,7 +39,6 @@ export const BlockHandle = Extension.create({
           handle.className = "ce-block-handle";
           handle.draggable = true;
           handle.innerHTML = GRIP_SVG;
-          handle.title = "Drag to move, click to select";
           handle.style.display = "none";
 
           let currentPos: number | null = null;
@@ -62,6 +63,7 @@ export const BlockHandle = Extension.create({
             if (pos === null || !(dom instanceof HTMLElement)) return hide();
 
             currentPos = pos;
+            handle.title = getTranslator(editor)("dragHandle");
             const wrapperRect = wrapper.getBoundingClientRect();
             const domRect = dom.getBoundingClientRect();
             const lineHeight = parseFloat(getComputedStyle(dom).lineHeight) || 24;

@@ -12,6 +12,12 @@ export default defineConfig({
       image: "src/image.ts",
       table: "src/table.ts",
       video: "src/video.ts",
+      font: "src/font.ts",
+      "line-height": "src/line-height.ts",
+      indent: "src/indent.ts",
+      superscript: "src/superscript.ts",
+      embed: "src/embed.ts",
+      "character-count": "src/character-count.ts",
       // No React, no Tiptap: pages that only display content import this.
       render: "src/render.ts",
     },

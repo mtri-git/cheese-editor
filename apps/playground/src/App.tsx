@@ -1,12 +1,18 @@
 import { useState } from "react";
 import { basicKit, Editor, importMarkdown, type TiptapEditor } from "cheese-editor";
 import { callout } from "cheese-editor/callout";
+import { CharacterCount, characterCount } from "cheese-editor/character-count";
 import { codeBlock } from "cheese-editor/code-block";
 import { details } from "cheese-editor/details";
+import { embed } from "cheese-editor/embed";
 import { emoji } from "cheese-editor/emoji";
+import { fontFamily, fontSize } from "cheese-editor/font";
 import { htmlBlock } from "cheese-editor/html-block";
 import { image } from "cheese-editor/image";
+import { indent } from "cheese-editor/indent";
+import { lineHeight } from "cheese-editor/line-height";
 import { dataNode, renderContent } from "cheese-editor/render";
+import { subscript, superscript } from "cheese-editor/superscript";
 import { table } from "cheese-editor/table";
 import { video } from "cheese-editor/video";
 
@@ -20,6 +26,12 @@ const renderOptions = { nodes: { productCard: dataNode() }, rawHtml: true };
 // Module scope: features are read once when the editor mounts.
 const features = [
   ...basicKit(),
+  fontFamily(),
+  fontSize(),
+  superscript(),
+  subscript(),
+  lineHeight(),
+  indent(),
   image(),
   table(),
   codeBlock(),
@@ -27,7 +39,9 @@ const features = [
   details(),
   video(),
   htmlBlock(),
+  embed(),
   emoji(),
+  characterCount(),
   productCard,
 ];
 
@@ -51,6 +65,10 @@ const features = [...basicKit(), image(), table(), productCard];
 | Image | \`cheese-editor/image\` |
 
 <div data-type="product-card" data-product-id="sp-002" data-layout="horizontal"></div>
+
+Bản đồ nhúng bằng \`cheese-editor/embed\` (gõ \`/map\`):
+
+<div data-type="embed" data-src="https://www.openstreetmap.org/export/embed.html?bbox=105.835%2C21.020%2C105.862%2C21.037&amp;layer=mapnik" data-height="300"></div>
 `;
 
 type OutputTab = "preview" | "markdown" | "html" | "json";
@@ -61,6 +79,7 @@ export function App() {
   const [, setVersion] = useState(0);
   const [dark, setDark] = useState(false);
   const [editable, setEditable] = useState(true);
+  const [locale, setLocale] = useState<"en" | "vi">("vi");
   const [mdInput, setMdInput] = useState("");
 
   const output = !editor
@@ -91,6 +110,9 @@ export function App() {
             />{" "}
             Editable
           </label>
+          <button type="button" onClick={() => setLocale((l) => (l === "vi" ? "en" : "vi"))}>
+            {locale === "vi" ? "English" : "Tiếng Việt"}
+          </button>
           <button type="button" onClick={() => setDark((d) => !d)}>
             {dark ? "Light" : "Dark"}
           </button>
@@ -103,9 +125,12 @@ export function App() {
           content={INITIAL}
           contentType="markdown"
           editable={editable}
+          locale={locale}
           onReady={setEditor}
           onChange={() => setVersion((v) => v + 1)}
-        />
+        >
+          <CharacterCount />
+        </Editor>
 
         <aside className="app-side">
           <section>

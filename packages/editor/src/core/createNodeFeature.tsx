@@ -14,6 +14,7 @@ import {
 import type { ComponentType, ReactNode } from "react";
 
 import { ToolbarButton } from "../components/ToolbarButton";
+import { getTranslator, resolveText, type Text } from "./i18n";
 import type { EditorFeature, IconComponent, ToolbarGroup } from "./types";
 import { deleteNodeOfType } from "./utils";
 
@@ -55,16 +56,17 @@ export interface CreateNodeFeatureOptions<A extends Attrs> {
   draggable?: boolean;
   /** Custom markdown serializer. Atom nodes default to raw HTML, which round-trips on markdown import. */
   markdown?: (attrs: A, children: string) => string;
+  /** Texts are strings, or `(t) => t("key")` to follow the editor's locale. */
   toolbar?: {
     icon: IconComponent;
-    title: string;
+    title: Text;
     group?: ToolbarGroup;
     order?: number;
     attrs?: InsertAttrs<A>;
   };
   slash?: {
-    title: string;
-    description?: string;
+    title: Text;
+    description?: Text;
     icon?: IconComponent;
     keywords?: string[];
     attrs?: InsertAttrs<A>;
@@ -219,7 +221,7 @@ export function createNodeFeature<A extends Attrs>(
         render: ({ editor }) => (
           <ToolbarButton
             icon={icon}
-            title={title}
+            title={resolveText(title, getTranslator(editor))}
             onClick={() => {
               const next = resolveAttrs(editor, toolbarAttrs);
               if (next) insert(editor, next);
