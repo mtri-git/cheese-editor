@@ -95,7 +95,7 @@ Luôn bật sẵn: slash menu (`/`), bubble menu khi bôi đen, drag handle cho 
 
 ### Toolbar
 
-Toolbar luôn nằm trên một hàng. Nhóm nào không vừa thì chuyển vào nút `⋯`, bắt đầu từ nhóm cuối. Nút **Insert** và menu Markdown luôn hiện. Menu Insert gom các khối có thể chèn: ảnh, bảng, callout, video, node custom, cùng quote và divider. Tắt menu này bằng `insertMenu={false}`, khi đó mỗi khối có nút riêng. Hai nút màu là nút tách đôi: bấm vào icon thì áp màu vừa dùng, bấm ▾ thì mở bảng màu.
+Mặc định toolbar nằm trên một hàng. Nhóm nào không vừa thì chuyển vào nút `⋯`, bắt đầu từ nhóm cuối. Editor hẹp (sidebar, drawer) thì cho toolbar xuống nhiều hàng bằng `toolbarRows={2}`: các nhóm lấp đầy hàng đầu rồi tới hàng sau, chỉ phần không vừa hàng nào mới vào `⋯`. Nút **Insert** và menu Markdown luôn hiện. Menu Insert gom các khối có thể chèn: ảnh, bảng, callout, video, node custom, cùng quote và divider. Tắt menu này bằng `insertMenu={false}`, khi đó mỗi khối có nút riêng. Hai nút màu là nút tách đôi: bấm vào icon thì áp màu vừa dùng, bấm ▾ thì mở bảng màu.
 
 ## Ngôn ngữ (i18n)
 

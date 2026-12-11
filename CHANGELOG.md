@@ -2,6 +2,17 @@
 
 Mỗi phiên bản có một mục `## X.Y.Z`. Khi phát hành, workflow `release` lấy đúng mục của phiên bản đó làm ghi chú cho GitHub release (xem `RELEASING.md`).
 
+## 0.3.2
+
+### Thêm
+
+- Prop `toolbarRows` của `<Editor>` (và `rows` của `<Toolbar>`): số hàng nút tối đa, mặc định 1. Với `toolbarRows={2}`, các nhóm lấp đầy hàng đầu rồi tới hàng sau, chỉ phần không vừa hàng nào mới vào nút `⋯`. Mỗi hàng bắt đầu không có vạch ngăn.
+
+### Sửa
+
+- Editor hẹp không còn thanh cuộn ngang: bản sao ẩn dùng để đo toolbar (rộng bằng cả toolbar) giờ neo bên phải, phần thừa tràn về bên trái, nơi không tạo vùng cuộn.
+- Menu Insert mở từ mép phải nút, như nút `⋯` và menu Markdown, nên không tràn ra ngoài editor hẹp.
+
 ## 0.3.1
 
 ### Sửa

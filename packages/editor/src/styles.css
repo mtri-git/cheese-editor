@@ -80,10 +80,24 @@
   background: var(--ce-border);
   flex: none;
 }
-.ce-toolbar > .ce-toolbar-group[data-group="io"] {
+.ce-toolbar > .ce-toolbar-group[data-group="io"],
+.ce-toolbar-row > .ce-toolbar-group[data-group="io"] {
   margin-left: auto;
 }
+/* Several rows (`toolbarRows`): one flex line each, every one starting without a divider. */
+.ce-toolbar-rows {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+.ce-toolbar-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  min-height: 32px;
+}
 .ce-toolbar > .ce-toolbar-group[data-group="io"]::before,
+.ce-toolbar-row > .ce-toolbar-group[data-group="io"]::before,
 .ce-toolbar-measure > .ce-toolbar-group[data-group="io"]::before,
 .ce-toolbar-more + .ce-toolbar-group::before {
   display: none;
@@ -114,10 +128,12 @@
 .ce-toolbar [data-group="io"] .ce-popover-panel {
   min-width: 230px;
 }
+/* Anchored right: the copy is as wide as the whole toolbar, and on a narrow editor its overflow then
+   goes left, where it makes no scrollbar, instead of right. Only widths are measured. */
 .ce-toolbar-measure {
   position: absolute;
   top: 0;
-  left: 0;
+  right: 0;
   display: flex;
   width: max-content;
   visibility: hidden;

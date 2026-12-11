@@ -20,6 +20,11 @@ export interface ToolbarProps {
   insertMenu?: boolean;
   /** Accessible name of the toolbar. Default "Formatting", in the editor's language. */
   label?: string;
+  /**
+   * Most rows of buttons. Groups fill the rows in order; only what fits in none of them goes into the
+   * "More" menu. Default 1.
+   */
+  rows?: number;
 }
 
 interface Group {
@@ -33,11 +38,14 @@ const PINNED = new Set(["insertMenu", "io"]);
 function InsertMenu({ editor, items }: { editor: Editor; items: SlashItem[] }) {
   const t = getTranslator(editor);
   return (
+    // Opens to the left: the menu sits at the end of the toolbar, so a panel opening to the right
+    // would overflow a narrow editor.
     <Popover
       icon={Plus}
       title={t("insert")}
       label={t("insert")}
       caret
+      align="end"
       disabled={!editor.isEditable}
     >
       {(close) => (
@@ -84,11 +92,75 @@ function GroupView({
 
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 
+/** Width of the divider a group draws before itself (`::before`), 0 when it has none. */
+function dividerWidth(group: HTMLElement) {
+  const before = getComputedStyle(group, "::before");
+  if (before.display === "none" || before.content === "none" || before.content === "normal")
+    return 0;
+  return (
+    (parseFloat(before.width) || 0) +
+    (parseFloat(before.marginLeft) || 0) +
+    (parseFloat(before.marginRight) || 0)
+  );
+}
+
+export interface ToolbarLayoutInput {
+  /** Width of each group that can move into "More", in order, each with its divider. */
+  flow: number[];
+  /** Width of the divider included in each `flow` width (dropped when the group starts a row). */
+  dividers: number[];
+  /** Width of the groups always shown at the end of the last row (Insert, import / export). */
+  pinned: number;
+  /** Width of the "More" button. */
+  more: number;
+  /** Width available for one row. */
+  available: number;
+  rows: number;
+}
+
+/**
+ * Which groups go on which row: the index of the first group of every row, and how many groups are
+ * shown at all (the rest go into "More"). Groups fill the rows in order; the last row also holds the
+ * pinned groups, and the "More" button when something is left over.
+ */
+export function layoutToolbar({
+  flow,
+  dividers,
+  pinned,
+  more,
+  available,
+  rows,
+}: ToolbarLayoutInput): { shown: number; rowStarts: number[] } {
+  const maxRows = Math.max(1, Math.floor(rows));
+  const rowStarts = [0];
+  if (!(available > 0)) return { shown: flow.length, rowStarts };
+
+  let index = 0;
+  let used = 0;
+  while (index < flow.length) {
+    const first = index === rowStarts[rowStarts.length - 1];
+    const width = flow[index] - (first ? dividers[index] : 0);
+    const lastRow = rowStarts.length === maxRows;
+    // On the last row, keep room for what follows the groups.
+    const after = lastRow ? pinned + (index + 1 < flow.length ? more : 0) : 0;
+    if (used + width + after <= available || (first && !lastRow)) {
+      used += width;
+      index++;
+      continue;
+    }
+    if (lastRow) break;
+    rowStarts.push(index);
+    used = 0;
+  }
+  // Pinned groups that no longer fit after the last group still go on the last row, as with one row.
+  return { shown: index, rowStarts };
+}
+
 /**
  * Renders every toolbar item registered by the editor's features, grouped and separated. Groups that
- * do not fit on one line move, from the end, into a "More" menu.
+ * do not fit on the rows (one by default) move, from the end, into a "More" menu.
  */
-export function Toolbar({ className, insertMenu = true, label }: ToolbarProps) {
+export function Toolbar({ className, insertMenu = true, label, rows = 1 }: ToolbarProps) {
   const { editor } = useCurrentEditor();
   // Re-render on every transaction so active / disabled states stay current.
   useEditorState({ editor, selector: (ctx) => ctx.transactionNumber });
@@ -97,6 +169,9 @@ export function Toolbar({ className, insertMenu = true, label }: ToolbarProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const measureRef = useRef<HTMLDivElement>(null);
   const [shown, setShown] = useState(Number.POSITIVE_INFINITY);
+  // Index of the first group of every row after the first, as a string so that setting the same
+  // layout again does not re-render.
+  const [rowBreaks, setRowBreaks] = useState("");
   // Bumped on resize, so the measuring effect below runs again.
   const [, setResizes] = useState(0);
 
@@ -107,9 +182,7 @@ export function Toolbar({ className, insertMenu = true, label }: ToolbarProps) {
     const measure = measureRef.current;
     if (!root || !measure) return;
     const groups = Array.from(measure.querySelectorAll<HTMLElement>(":scope > .ce-toolbar-group"));
-    const flowWidths = groups
-      .filter((g) => !PINNED.has(g.dataset.group ?? ""))
-      .map((g) => g.offsetWidth);
+    const flowGroups = groups.filter((g) => !PINNED.has(g.dataset.group ?? ""));
     const pinnedWidth = sum(
       groups.filter((g) => PINNED.has(g.dataset.group ?? "")).map((g) => g.offsetWidth),
     );
@@ -121,15 +194,17 @@ export function Toolbar({ className, insertMenu = true, label }: ToolbarProps) {
       parseFloat(style.paddingLeft || "0") -
       parseFloat(style.paddingRight || "0");
 
-    let count = flowWidths.length;
-    if (available > 0 && sum(flowWidths) + pinnedWidth > available) {
-      let used = pinnedWidth + moreWidth;
-      count = 0;
-      while (count < flowWidths.length && used + flowWidths[count] <= available) {
-        used += flowWidths[count++];
-      }
-    }
-    setShown(count);
+    const layout = layoutToolbar({
+      flow: flowGroups.map((g) => g.offsetWidth),
+      // Only needed when a group can start a row other than the first.
+      dividers: flowGroups.map((g) => (rows > 1 ? dividerWidth(g) : 0)),
+      pinned: pinnedWidth,
+      more: moreWidth,
+      available,
+      rows,
+    });
+    setShown(layout.shown);
+    setRowBreaks(layout.rowStarts.slice(1).join(","));
   });
 
   useLayoutEffect(() => {
@@ -183,17 +258,43 @@ export function Toolbar({ className, insertMenu = true, label }: ToolbarProps) {
     </div>
   );
 
-  return (
-    <div
-      ref={rootRef}
-      className={["ce-toolbar", className].filter(Boolean).join(" ")}
-      role="toolbar"
-      aria-label={label ?? t("toolbarLabel")}
-    >
-      {visible.map(render)}
+  const tail = (
+    <>
       {pinned.filter((group) => group.name !== "io").map(render)}
       {hidden.length > 0 && more}
       {pinned.filter((group) => group.name === "io").map(render)}
+    </>
+  );
+
+  // Rows: split the shown groups where the measured layout starts a new row.
+  const starts = [
+    0,
+    ...(rows > 1 && rowBreaks ? rowBreaks.split(",").map(Number) : []).filter(
+      (start) => start > 0 && start < visible.length,
+    ),
+  ];
+  const rowGroups = starts.map((start, i) => visible.slice(start, starts[i + 1]));
+
+  return (
+    <div
+      ref={rootRef}
+      className={["ce-toolbar", rows > 1 && "ce-toolbar-rows", className].filter(Boolean).join(" ")}
+      role="toolbar"
+      aria-label={label ?? t("toolbarLabel")}
+    >
+      {rows > 1 ? (
+        rowGroups.map((row, i) => (
+          <div key={i} className="ce-toolbar-row">
+            {row.map(render)}
+            {i === rowGroups.length - 1 && tail}
+          </div>
+        ))
+      ) : (
+        <>
+          {visible.map(render)}
+          {tail}
+        </>
+      )}
       {/* Invisible full copy, only for measuring what fits. */}
       <div
         ref={(element) => {

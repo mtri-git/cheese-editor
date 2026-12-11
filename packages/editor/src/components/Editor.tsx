@@ -34,6 +34,8 @@ export interface EditorProps {
   toolbar?: boolean;
   /** Group image, table, callout, custom nodes... into one "Insert" dropdown. Default true. */
   insertMenu?: boolean;
+  /** Most rows of toolbar buttons before the rest goes into the "More" menu. Default 1. */
+  toolbarRows?: number;
   bubbleMenu?: boolean;
   slashCommand?: boolean;
   blockHandle?: boolean;
@@ -61,6 +63,7 @@ export function Editor({
   placeholder,
   toolbar = true,
   insertMenu = true,
+  toolbarRows = 1,
   bubbleMenu = true,
   slashCommand = true,
   blockHandle = true,
@@ -150,7 +153,9 @@ export function Editor({
   return (
     <EditorContext.Provider value={contextValue}>
       <div className={["ce-editor", className].filter(Boolean).join(" ")}>
-        {toolbar && editable && <Toolbar insertMenu={insertMenu} label={toolbarLabel} />}
+        {toolbar && editable && (
+          <Toolbar insertMenu={insertMenu} label={toolbarLabel} rows={toolbarRows} />
+        )}
         <EditorContent editor={editor} className="ce-content" />
         {bubbleMenu && <BubbleMenus />}
         {children}
