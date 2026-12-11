@@ -32,5 +32,11 @@ export default defineConfig({
   },
   test: {
     environment: "happy-dom",
+    environmentOptions: {
+      // Tests parse and output <iframe>s (YouTube, maps): never fetch them over the network.
+      happyDOM: {
+        settings: { disableIframePageLoading: true, handleDisabledFileLoadingAsSuccess: true },
+      },
+    },
   },
 });

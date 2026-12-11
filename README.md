@@ -50,7 +50,7 @@ export function Page() {
 | `cheese-editor/code-block`      | Code block có syntax highlight (lowlight, cần cài `lowlight`) và chọn ngôn ngữ                                                                                                                                  |
 | `cheese-editor/callout`         | Khối ghi chú 5 màu, import/export theo cú pháp GitHub `> [!NOTE]`                                                                                                                                               |
 | `cheese-editor/details`         | Khối thu gọn (`<details>`)                                                                                                                                                                                      |
-| `cheese-editor/video`           | Nhúng YouTube / Vimeo / mp4                                                                                                                                                                                     |
+| `cheese-editor/video`           | Nhúng YouTube / Vimeo / mp4. Đọc được cả `<iframe>` YouTube/Vimeo và `<video>` từ HTML của editor khác (Quill `iframe.ql-video`…)                                                                               |
 | `cheese-editor/html-block`      | Khối HTML thô (widget nhúng, bảng có class…), giữ nguyên như đã viết. Xem mã nguồn và preview trong iframe sandbox (không chạy script)                                                                          |
 | `cheese-editor/emoji`           | Gõ `:smile` để gợi ý, kèm picker trên toolbar                                                                                                                                                                   |
 | `cheese-editor/font`            | `fontFamily({ fonts })` và `fontSize({ sizes })`: dropdown phông chữ và cỡ chữ                                                                                                                                  |
@@ -151,6 +151,8 @@ productCard.insert(editor, { productId: "sp-001" }); // chèn bằng code
 - Node dạng atom (không có `content`) export ra markdown dưới dạng HTML `<div data-type=...>`, và import lại được nguyên vẹn.
 - Node có `content` mặc định chỉ export phần nội dung. Truyền `markdown: (attrs, children) => string` để tự định nghĩa (xem `features/callout.tsx`).
 - Tên attribute `type` bị chặn vì nó trùng với `data-type`, dùng tên khác như `variant`.
+- Đọc thêm HTML từ editor khác bằng `parseHTML: [{ tag: "iframe[src]", getAttrs: (el) => ({ src: el.getAttribute("src") }) }]`. `getAttrs` trả `false` để bỏ qua phần tử đó.
+- Node atom có thể xuất kèm nội dung trong `getHTML()` bằng `renderHTML: (attrs) => ["iframe", { src: attrs.src }]`, để HTML đã lưu vẫn hiển thị được ở trang không dùng `cheese-editor/render`. Khi mở lại, editor chỉ đọc các thuộc tính `data-*`.
 - Cần can thiệp sâu thì dùng `extend: { ... }` để ghi đè config Tiptap của node.
 
 Feature không phải node (chỉ thêm nút hoặc extension) thì dùng `defineFeature({ name, extensions, toolbar, slash, bubble })`. Feature khai báo sau sẽ ghi đè feature trước nếu trùng `name`.

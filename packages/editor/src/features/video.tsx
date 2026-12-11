@@ -8,11 +8,55 @@ import { getTranslator } from "../core/i18n";
 
 export { toEmbedUrl };
 
-/** Video embed (YouTube, Vimeo or a direct .mp4/.webm URL). Inserted empty, then asks for the URL inline. */
+/** A direct video file: `http(s)` or a relative URL, never `javascript:` and the like. */
+const isVideoFileUrl = (src: string) => /^(https?:\/\/|\/(?!\/)|\.{0,2}\/)/i.test(src);
+
+/**
+ * Video embed (YouTube, Vimeo or a direct .mp4/.webm URL). Inserted empty, then asks for the URL inline.
+ *
+ * Saved as `<div data-type="video" data-src="...">` holding the same `<iframe>` (or `<video>`) that
+ * `cheese-editor/render` outputs, so stored HTML plays on a page that renders it as is. HTML from
+ * other editors is read too: a YouTube/Vimeo `<iframe>` (Quill's `iframe.ql-video`, Tiptap's,
+ * a pasted embed code) and `<video src>`.
+ */
 export const video = () =>
   createNodeFeature({
     name: "video",
     attrs: { src: "" },
+    parseHTML: [
+      {
+        tag: "iframe[src]",
+        getAttrs: (element) => {
+          const src = element.getAttribute("src") ?? "";
+          return toEmbedUrl(src) ? { src } : false;
+        },
+      },
+      {
+        tag: "video[src]",
+        getAttrs: (element) => {
+          const src = element.getAttribute("src") ?? "";
+          return isVideoFileUrl(src) ? { src } : false;
+        },
+      },
+    ],
+    renderHTML: ({ src }) => {
+      if (!src) return null;
+      const embed = toEmbedUrl(src);
+      if (embed) {
+        return [
+          "iframe",
+          {
+            src: embed,
+            title: "Video",
+            loading: "lazy",
+            allowfullscreen: "",
+            allow: "encrypted-media; picture-in-picture",
+            referrerpolicy: "strict-origin-when-cross-origin",
+          },
+        ];
+      }
+      return isVideoFileUrl(src) ? ["video", { src, controls: "", preload: "metadata" }] : null;
+    },
     component: ({ attrs, updateAttrs, editable, selected, editor }) => {
       const t = getTranslator(editor);
       if (!attrs.src) {

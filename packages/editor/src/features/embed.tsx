@@ -29,7 +29,9 @@ const HEIGHTS = [
  * An iframe of a page made to be embedded: Google Maps and OpenStreetMap, Figma, CodePen,
  * CodeSandbox, Spotify, SoundCloud, Loom (see `EMBED_PROVIDERS`). Paste the share link or the
  * `<iframe>` code the site gives. Any other address is refused, in the editor and in `render`.
- * Saved as `<div data-type="embed" data-src="..." data-height="450">`.
+ * Saved as `<div data-type="embed" data-src="..." data-height="450">` holding the same sandboxed
+ * `<iframe>` that `cheese-editor/render` outputs. A bare `<iframe>` of an allowed site (HTML from
+ * another editor) is read as an embed too; any other iframe is dropped.
  */
 export function embed(options: EmbedFeatureOptions = {}) {
   const hosts = options.hosts ?? [];
@@ -38,6 +40,35 @@ export function embed(options: EmbedFeatureOptions = {}) {
   const feature = createNodeFeature({
     name: "embed",
     attrs: { src: "", height },
+    parseHTML: [
+      {
+        tag: "iframe[src]",
+        getAttrs: (element) => {
+          const url = toIframeUrl(element.getAttribute("src") ?? "", hosts);
+          if (!url) return false;
+          const found = Number.parseInt(element.getAttribute("height") ?? "", 10);
+          return { src: url, height: found >= 120 && found <= 1200 ? found : height };
+        },
+      },
+    ],
+    renderHTML: ({ src, height: saved }) => {
+      const url = src ? toIframeUrl(src, hosts) : null;
+      if (!url) return null;
+      const size = Math.min(Math.max(Number(saved) || height, 120), 1200);
+      return [
+        "iframe",
+        {
+          src: url,
+          title: "Embed",
+          sandbox: IFRAME_SANDBOX,
+          loading: "lazy",
+          allow: "fullscreen; clipboard-write; encrypted-media; picture-in-picture",
+          referrerpolicy: "strict-origin-when-cross-origin",
+          height: String(size),
+          style: `height: ${size}px;`,
+        },
+      ];
+    },
     component: ({ attrs, updateAttrs, editable, selected, editor }) => {
       const t = getTranslator(editor);
       const [refused, setRefused] = useState(false);

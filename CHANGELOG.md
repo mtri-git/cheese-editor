@@ -2,6 +2,22 @@
 
 Mỗi phiên bản có một mục `## X.Y.Z`. Khi phát hành, workflow `release` lấy đúng mục của phiên bản đó làm ghi chú cho GitHub release (xem `RELEASING.md`).
 
+## 0.3.1
+
+### Sửa
+
+- Mở HTML từ editor khác không còn mất video: `<iframe>` YouTube/Vimeo (như `iframe.ql-video` của Quill, mã nhúng dán vào) và `<video src>` thành khối video. Trước đây chúng bị bỏ qua, lưu lại là mất. `<iframe>` của trang trong danh sách `embed` thành khối nhúng (giữ `height`). Iframe của trang khác vẫn bị bỏ như cũ.
+- `getHTML()` của video và khối nhúng có thêm `<iframe>` (hoặc `<video>`) bên trong `<div data-type>`, giống hệt `cheese-editor/render`, nên HTML đã lưu vẫn phát được ở trang hiển thị HTML trực tiếp. Mở lại thì editor chỉ đọc `data-*`, nội dung bên trong bị bỏ qua.
+- Thuộc tính của node tạo bằng `createNodeFeature` không còn ghi đè giá trị mà rule đọc HTML tìm được khi phần tử không có `data-*`.
+
+### Thêm
+
+- `createNodeFeature` nhận `parseHTML` (đọc thêm dạng HTML khác) và `renderHTML` (nội dung bên trong khi xuất HTML, cho node atom). Export type `NodeParseRule`.
+
+### Khác
+
+- Test không tải iframe qua mạng nữa (`disableIframePageLoading` của happy-dom).
+
 ## 0.3.0
 
 ### Thêm

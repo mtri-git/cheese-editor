@@ -26,6 +26,7 @@ export {
   createNodeFeature,
   NodeContent,
   type CreateNodeFeatureOptions,
+  type NodeParseRule,
   type NodeComponentProps,
   type NodeBubbleProps,
   type NodeFeature,

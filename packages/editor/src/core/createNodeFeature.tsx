@@ -5,6 +5,7 @@ import {
   type JSONContent,
   type NodeConfig,
 } from "@tiptap/core";
+import type { DOMOutputSpec } from "@tiptap/pm/model";
 import {
   NodeViewContent,
   NodeViewWrapper,
@@ -73,8 +74,28 @@ export interface CreateNodeFeatureOptions<A extends Attrs> {
   };
   /** Bubble menu shown when the node is selected. */
   bubble?: (props: NodeBubbleProps<A>) => ReactNode;
+  /**
+   * More HTML this node is read from, besides its own `<div data-type="...">`: markup from another
+   * editor, for example `<iframe src="https://www.youtube.com/embed/...">`. `getAttrs` returns the
+   * node's attributes, or `false` to leave the element to other nodes. Tried after the own rule.
+   */
+  parseHTML?: NodeParseRule<A>[];
+  /**
+   * Atom nodes only: what goes inside `<div data-type="...">` in `getHTML()`, so saved HTML still
+   * shows something on a page that does not use `cheese-editor/render` (an `<iframe>` for a video).
+   * Only the `data-*` attributes are read back, never this content. `null` renders the empty `div`.
+   */
+  renderHTML?: (attrs: A) => DOMOutputSpec | null;
   /** Escape hatch to extend the generated Tiptap node config. */
   extend?: Partial<NodeConfig>;
+}
+
+export interface NodeParseRule<A extends Attrs> {
+  /** CSS selector, e.g. `iframe[src]`. */
+  tag: string;
+  getAttrs?: (element: HTMLElement) => Partial<A> | false;
+  /** ProseMirror parse priority. Default 50. */
+  priority?: number;
 }
 
 export type NodeFeature<A extends Attrs> = EditorFeature & {
@@ -150,8 +171,13 @@ export function createNodeFeature<A extends Attrs>(
           key,
           {
             default: fallback,
-            parseHTML: (el: HTMLElement) =>
-              parseAttr(el.getAttribute(`data-${toKebab(key)}`), fallback),
+            // No `data-*` attribute → `null`, so Tiptap keeps what the parse rule found (an
+            // `<iframe src>` read by `options.parseHTML`) or else the default. Returning the
+            // default here would overwrite the rule's value.
+            parseHTML: (el: HTMLElement) => {
+              const raw = el.getAttribute(`data-${toKebab(key)}`);
+              return raw === null ? null : parseAttr(raw, fallback);
+            },
             renderHTML: (values: Record<string, unknown>) => {
               const value = serializeAttr(values[key]);
               return value === null ? {} : { [`data-${toKebab(key)}`]: value };
@@ -162,12 +188,25 @@ export function createNodeFeature<A extends Attrs>(
     },
 
     parseHTML() {
-      return [{ tag: `${tag}[data-type="${dataType}"]` }];
+      return [
+        { tag: `${tag}[data-type="${dataType}"]` },
+        ...(options.parseHTML ?? []).map((rule) => ({
+          tag: rule.tag,
+          priority: rule.priority,
+          getAttrs: (element: HTMLElement) => {
+            if (!rule.getAttrs) return null;
+            const found = rule.getAttrs(element);
+            return found === false ? false : (found as Record<string, unknown>);
+          },
+        })),
+      ];
     },
 
-    renderHTML({ HTMLAttributes }) {
+    renderHTML({ node: rendered, HTMLAttributes }) {
       const attributes = mergeAttributes({ "data-type": dataType }, HTMLAttributes);
-      return isAtom ? [tag, attributes] : [tag, attributes, 0];
+      if (!isAtom) return [tag, attributes, 0];
+      const inner = options.renderHTML?.({ ...attrs, ...rendered.attrs } as A);
+      return inner ? [tag, attributes, inner] : [tag, attributes];
     },
 
     addNodeView() {
